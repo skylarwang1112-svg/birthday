@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>决策之书 - 遵从命运的指引</title>
+    <style>
+        :root {
+            --color-gospel: #4CAF50; /* 绿色/福音主题 */
+            --color-secondary: #fff;
+            --color-background: #f0f8ff; /* 浅蓝/轻松主题 */
+            --color-text: #333;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background-color: var(--color-background);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: var(--color-text);
+        }
+
+        .container {
+            width: 90%;
+            max-width: 550px;
+            text-align: center;
+            padding: 30px;
+            background: var(--color-secondary);
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            color: var(--color-gospel);
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        /* 场景选择 */
+        #scene-selector {
+            padding: 10px;
+            font-size: 1.1em;
+            border: 2px solid var(--color-gospel);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        /* 结果卡片 */
+        #result-card {
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 3px dashed var(--color-gospel);
+            border-radius: 10px;
+            background: #e6ffe6; /* 浅绿色背景 */
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--color-gospel);
+            transition: all 0.3s ease-out;
+        }
+
+        /* 动画闪烁效果 */
+        .blinking {
+            opacity: 0.5;
+            transform: scale(1.05);
+        }
+
+        /* 结果文字 */
+        #final-decision {
+            margin-bottom: 10px;
+        }
+
+        /* 神谕文字 */
+        #gospel-message {
+            font-size: 0.9em;
+            font-weight: normal;
+            color: #777;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        /* 执行按钮 */
+        #ask-button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            background-color: var(--color-gospel);
+            color: var(--color-secondary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #ask-button:hover {
+            background-color: #388e3c;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🙏 决策之书 (Decision Gospel)</h1>
+    <p>—— 透过迷雾，看破一切！</p>
+
+    <select id="scene-selector">
+        </select>
+    
+    <div id="result-card">
+        <div id="initial-prompt">请选择一个场景，然后按下按钮求问神谕！</div>
+        <div id="final-decision" style="display:none;"></div>
+        <div id="gospel-message" style="display:none;"></div>
+    </div>
+
+    <button id="ask-button">求问神谕</button>
+</div>
+
+<script>
+    // *************************************************************
+    // 📢 个性化定制区：科大 Decision Maker 数据 (逻辑匹配最终版)
+    // 数据结构已精简并严格检查，确保兼容性
+    const DECISION_DATA = {
+        'dinner': {
+            title: '🍽️ 饿了馋了吃什么？',
+            choices: [
+                { option: "LG7 的烧味饭 (其实我不知道有没有这玩意)", gospel: "神谕：不知道是否真的存在，要是不合适，我将会修改这个选项。" },
+                { option: "去没有觅食过的地方尝试新菜 (累的话就算了)", gospel: "神谕：今日也许需要冒险。尝试会带来惊喜，哪怕踩雷也是一种经历！" },
+                { option: "清水湾的街市海鲜 (你吃海鲜吗)", gospel: "神谕：香港的海鲜应该不会太差吧。" },
+                { option: "叫外卖", gospel: "神谕：世界上最漫长的时间，恐怕就是外卖下单之后的等待。" },
+                { option: "找一家好评川菜馆（虽然你不太能吃辣）", gospel: "神谕：偶尔品尝辣味能提升生活热情哦～" }
+            ]
+        },
+        'balance': {
+            title: '⏱️ 今天要不要发动苦学呢？',
+            choices: [
+                { option: "爆肝到天明（如果有ddl）", gospel: "神谕：别忘了咖啡。熬不动也别硬撑。" },
+                { option: "给自己一个彻底的休息日", gospel: "神谕：休息，是为了更强大的复苏！" },
+                { option: "和最难的那门课博弈", gospel: "神谕：消除恐惧的最好办法就是面对恐惧！" },
+                { option: "先处理三件最简单的任务", gospel: "神谕：学业对你循循善诱中。请用小胜利进入状态。" },
+                { option: "去外面走动一下，散散心", gospel: "神谕：自然之力在召唤你！短暂放空，学习效率更高！" }
+            ]
+        },
+        'weekend': {
+            title: '🇭🇰 搞点什么娱乐活动？',
+            choices: [
+                { option: "去中环逛街", gospel: "神谕：去港岛感受一下香港的快节奏魅力？（挑战和上海比谁更无聊bushi）" },
+                { option: "爬山吗铁子", gospel: "神谕：征服自然吧孩子。说不定运动一下能唤醒生活热情！" },
+                { option: "和朋友玩桌游（如果凑得到人）", gospel: "神谕：实在不行找我把新杀更新一下。" },
+                { option: "看电影", gospel: "神谕：虽然电影不一定好看，不过边看电影边吃零食会觉得格外美味。" },
+                { option: "去最近的海滩", gospel: "神谕：探索一下海滩地图吧。" }
+            ]
+        },
+        'social': {
+            title: '👯‍♀️ 社交还是独处？',
+            choices: [
+                { option: "约朋友去KTV唱歌（不知道你有没有此爱好）", gospel: "神谕：据说唱歌好处良多，又解压又算是某种运动了。" },
+                { option: "约上朋友去吃饭/出片", gospel: "神谕：我迫不及待点击下方披萨查看最新动态了！" },
+                { option: "静静独处，享受私人时光", gospel: "神谕：我们要学会享受孤独。" },
+                { option: "跟同学一起赶Due", gospel: "神谕：我相信会有人喜欢这项活动的。反正不是我。" },
+                { option: "去看海边日落 (一个人或者约朋友都可以啦)", gospel: "神谕：其实不去海边也能看，实在不行咱开一把星露谷。" }
+            ]
+        },
+        'purchase': {
+            title: '🛒 这件东西到底买不买？',
+            choices: [
+                { option: "买！这是你值得拥有的快乐！", gospel: "神谕：对自己慷慨一点！你完全值得这些！" },
+                { option: "不买！再等三天，如果还想就买！", gospel: "神谕：让时间来证明这不是冲动消费！" },
+                { option: "买！但可以先清空购物车里不那么想要的东西！", gospel: "神谕：先精简，再购买！" },
+                { option: "不买！省下来的钱可以去干喜欢的事情！", gospel: "神谕：演唱会？旅游？或者支持你担！" },
+                { option: "买！这是对你辛苦学习的奖励！", gospel: "神谕：奖励机制启动！庆祝你又度过了艰难的一段时间！" }
+            ]
+        },
+        'tarot': {
+            title: '🃏 塔罗的今日指引',
+            choices: [
+                { option: "倒吊人 (The Hanged Man) - 换个角度看问题，放下执念。", gospel: "🔮 揭示：你可能陷入了思维定势。放下控制，新的角度会带来突破！" },
+                { option: "女祭司 (The High Priestess) - 相信你的直觉和内在智慧。", gospel: "🔮 揭示：外界信息过多。关闭噪音，你的直觉已经有了答案！" },
+                { option: "魔术师 (The Magician) - 你拥有所需的一切资源，去创造吧！", gospel: "🔮 揭示：行动起来！你现在拥有改变现状所需的所有工具和能力！" },
+                { option: "力量 (Strength) - 用温柔和耐心驾驭你的激情。", gospel: "🔮 揭示：面对挑战，不必使用蛮力。内在的平和才是真正的力量！" },
+                { option: "命运之轮 (Wheel of Fortune) - 改变即将来临，拥抱它！", gospel: "🔮 揭示：生活正在转动。拥抱变化，无论好坏，都是成长的机会！" },
+                { option: "隐士 (The Hermit) - 暂停一切，进行深刻的自我反思。", gospel: "🔮 揭示：你需要独处。给自己留白，才能看清前方的道路！" }
+            ]
+        },
+        'runes': {
+            title: '🌌 星象的今日指引',
+            choices: [
+                { option: "水星逆行 (Mercury Retrograde) - 沟通和计划需谨慎。", gospel: "✨ 星盘提示：不要开始新项目。适合回顾和整理旧文档，防止沟通误会！" },
+                { option: "金星合相 (Venus Conjunction) - 人际关系和爱情运势高涨。", gospel: "✨ 星盘提示：社交运上升！大胆展现魅力，人际关系会带来好消息！" },
+                { option: "火星三分相 (Mars Trine) - 能量充沛，适合大胆行动。", gospel: "✨ 星盘提示：行动力爆表！利用这股能量去攻克难题吧！" },
+                { option: "土星四分相 (Saturn Square) - 挑战与限制，需自律。", gospel: "✨ 星盘提示：这是考验！自律和努力是克服挑战的唯一途径！" },
+                { option: "月亮周期 (Lunar Cycle) - 情绪波动较大，适合关注内在感受。", gospel: "✨ 星盘提示：关注内在感受。不要被情绪左右，但要尊重你的感受！" }
+            ]
+        },
+        'future': {
+            title: '🧭 下一步的探索方向是？',
+            choices: [
+                { option: "挑战科研项目，挖掘学术深度", gospel: "神谕：学术探索将为你打开新的大门。" },
+                { option: "拓展人脉圈，参与社团活动", gospel: "神谕：多刷一刷人物好感度将会收获颇丰。" },
+                { option: "开始学习一门全新的语言", gospel: "神谕：实用的新技能将为你的未来增添更多可能。" },
+                { option: "规划一次旅行", gospel: "神谕：期待！或者别的事情也不错，主要是提供动力！" },
+                { option: "给自己放个长假，彻底思考人生方向", gospel: "神谕：沉淀一下吧。" }
+            ]
+        },
+        'belief': {
+            title: '💡 如何面对内在冲突？',
+            choices: [
+                { option: "复杂性是生命的常态", gospel: "神谕：打开灯老师的技能包看一下，说不定会有所收获。" },
+                { option: "努力找到一个终极的答案和信念", gospel: "神谕：j属性大爆发！" },
+                { option: "放下思考，用行动来证明一切", gospel: "神谕：往哪走都是往前走。" },
+                { option: "记录下来，观察它何时出现，何时消失", gospel: "神谕：抽离观察。有时候仅仅是观察而不去做行动，会有很奇妙的体验" },
+                { option: "和朋友聊聊，从不同的角度获取启发", gospel: "神谕：听别人一顿baba就知道自己的真实想法了。" }
+            ]
+        },
+        'meaning': {
+            title: '🌟 点击查看生日祝福！',
+            choices: [
+                { option: "王天予说：生日快乐，希望你喜欢使用这本决策之书，也希望你完全用不上它哈哈！", gospel: "神谕：我将会不定时更新它！" },
+                { option: "某人说：希望19岁的你，精神永远昂扬，所爱的人永远稳稳当当地在你身边。", gospel: "神谕：猜猜此人是谁？" },
+                { option: "某人说：你是我永远的老爸我爱你老爸生日快乐", gospel: "神谕：猜猜此人是谁？" },
+		{ option: "某人说：愿19岁的你，心有热爱，步履从容，来去皆自由。这个如何？来是come去是go。", gospel: "神谕：猜猜此人是谁？" },
+		{ option: "某人说：顾悠然要天天开心啊！等我找机会去香港找你玩🥹我真的很爱你呢，也很想念你，生日快乐！！！！！！！！！！！", gospel: "神谕：猜猜此人是谁？" },
+                { option: "某人说：然然我知道你在香港认识了很多繁体字，我来考考你🤓👆🏻生日快樂，呼籲不要挑釁憂鬱的臺灣烏龜跟綠蠵龜，但可以補獵綠鬣蜥", gospel: "神谕：猜猜此人是谁？" },
+                { option: "某人说：然然！！生日快乐！身心健康坠重要！希望可以一起当老农民直到变成老奶奶😽", gospel: "神谕：猜猜此人是谁？" }
+            ]
+        }
+    };
+    // *************************************************************
+
+    const selector = document.getElementById('scene-selector');
+    const askButton = document.getElementById('ask-button');
+    const resultCard = document.getElementById('result-card');
+    const initialPrompt = document.getElementById('initial-prompt');
+    const finalDecision = document.getElementById('final-decision');
+    const gospelMessage = document.getElementById('gospel-message');
+    
+    let isDrawing = false;
+    let currentSceneKey = Object.keys(DECISION_DATA)[0]; 
+
+    // 初始化场景选择器
+    function initializeSelector() {
+        for (const key in DECISION_DATA) {
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = DECISION_DATA[key].title;
+            selector.appendChild(option);
+        }
+        selector.addEventListener('change', (e) => {
+            currentSceneKey = e.target.value;
+            resetCard();
+        });
+    }
+
+    // 重置卡片状态
+    function resetCard() {
+        initialPrompt.style.display = 'block';
+        finalDecision.style.display = 'none';
+        gospelMessage.style.display = 'none';
+        resultCard.classList.remove('blinking');
+        askButton.disabled = false;
+        askButton.textContent = "求问神谕";
+    }
+
+    // 随机抽取动画
+    function startDrawAnimation(choices) {
+        if (isDrawing) return;
+        isDrawing = true;
+        askButton.disabled = true;
+        askButton.textContent = "抽取中...";
+
+        initialPrompt.style.display = 'none';
+        finalDecision.style.display = 'block';
+        gospelMessage.style.display = 'none';
+
+        let count = 0;
+        const totalDuration = 2000; // 动画持续时间 2 秒
+        const intervalTime = 100; // 每次闪烁间隔
+
+        const drawInterval = setInterval(() => {
+            const randomIndex = Math.floor(Math.random() * choices.length);
+            finalDecision.textContent = choices[randomIndex].option.split(' (')[0] + '...';
+            resultCard.classList.toggle('blinking');
+            count += intervalTime;
+
+            if (count >= totalDuration) {
+                clearInterval(drawInterval);
+                finishDraw(choices);
+            }
+        }, intervalTime);
+    }
+
+    // 抽取结束，揭示最终结果
+    function finishDraw(choices) {
+        const finalIndex = Math.floor(Math.random() * choices.length);
+        const finalChoice = choices[finalIndex]; 
+        
+        finalDecision.textContent = finalChoice.option.split(' (')[0];
+        resultCard.classList.remove('blinking');
+        gospelMessage.style.display = 'block';
+        
+        gospelMessage.textContent = finalChoice.gospel;
+        
+        askButton.textContent = "再抽一次？";
+        askButton.disabled = false;
+        isDrawing = false;
+    }
+
+    // 事件监听：点击按钮开始抽取
+    askButton.addEventListener('click', () => {
+        if (!isDrawing) {
+            const choices = DECISION_DATA[currentSceneKey].choices;
+            startDrawAnimation(choices);
+        } else {
+            const choices = DECISION_DATA[currentSceneKey].choices;
+            startDrawAnimation(choices);
+        }
+    });
+
+    // 页面加载时运行
+    initializeSelector();
+    resetCard();
+</script>
+
+</body>
+</html>
